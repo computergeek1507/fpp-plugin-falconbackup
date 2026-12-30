@@ -12,8 +12,8 @@ controllers and FPP systems, on this network and behind other FPP systems.
 A controller on another FPP's private network is read through that FPP's own
 proxy (http://<fpp>/proxy/<controller>/), so it must be on its Proxies page.
 
-Falcon and Genius controllers are only read. An FPP system is asked to make one
-of its own backups, which is copied here and then deleted from it.
+Everything is only read; nothing is changed. For an FPP system that is its
+channel inputs and outputs.
 Exit code: 0 all backed up, 1 something was not, 2 the run could not start.
 Standard library only, so it runs on any FPP image without pip.
 """
@@ -34,7 +34,7 @@ FIRST_NON_FPP_TYPE = 0x80       # MultiSyncSystemType: below this runs full FPP
 GENIUS_TYPES = range(0xA0, 0xB0)
 FALCON_OLD_TYPES = range(0x81, 0x88)    # F16v2 .. F48 (V3)
 FALCON_TYPES = range(0x88, 0x90)        # F16v4, F48v4, F16v5, F48v5, F32v5
-MAX_REPLY = 64 * 1024 * 1024
+MAX_REPLY = 8 * 1024 * 1024
 MAX_PAGES = 500
 WORKERS = 16
 HOST_OK = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:\d{1,5})?$")
@@ -58,11 +58,11 @@ class Problem(Exception):
 # HTTP
 # --------------------------------------------------------------------------
 
-def request(host, path, body=None, timeout=6, tries=2, method=None):
+def request(host, path, body=None, timeout=6, tries=2):
     """One HTTP request. Header and body go out together with the header names
     spelled the usual way, as small embedded servers can be fussy about both."""
     name, _, port = host.partition(":")
-    method = method or ("GET" if body is None else "POST")
+    method = "GET" if body is None else "POST"
     head = "%s %s HTTP/1.1\r\nHost: %s\r\nAccept: */*\r\nConnection: close\r\n" % (
         method, path, host)
     data = b""
@@ -112,8 +112,8 @@ def fpp_get(host, path):
 # --------------------------------------------------------------------------
 # The kinds of device. Each has:
 #   identify()    who it is: id, name, firmware; raises Problem if it is not one
-#   read(info)    (configuration, the text to save or None, what was left out)
-#   settled(c)    the configuration without what differs in every backup
+#   read(info)    (configuration, what was left out)
+#   settled(c)    the configuration without its live readings
 # --------------------------------------------------------------------------
 
 def join(whole, part):
@@ -199,7 +199,7 @@ class Falcon(Device):
                     raise
                 config[key] = {}
                 skipped.append("%s (%s)" % (method, e))
-        return config, None, skipped
+        return config, skipped
 
     @staticmethod
     def settled(config):
@@ -248,12 +248,17 @@ class Genius(Device):
         return c
 
     def read(self, info):
-        return self.config(), None, []
+        return self.config(), []
 
 
 class Fpp(Device):
     label = "FPP"
-    OWN = "/api/backups/configuration"
+    # The files the ControllerBackup app saves: inputs, pixel strings (one or the
+    # other, depending on the board) and the other outputs.
+    FILES = (("ci-universes", "/api/configfile/ci-universes.json"),
+             ("co-bbbStrings", "/api/channel/output/co-bbbStrings"),
+             ("co-pixelStrings", "/api/channel/output/co-pixelStrings"),
+             ("co-other", "/api/channel/output/co-other"))
 
     def identify(self):
         i = self.get("/api/system/info?simple=1", tries=1, timeout=8)
@@ -263,29 +268,24 @@ class Fpp(Device):
                 "name": str(i["HostName"]), "firmware": "FPP %s" % i["Version"]}
 
     def read(self, info):
-        """FPP's own full backup, byte for byte, so its Backup page can restore it."""
-        ask = json.dumps({"backup_comment": "Copied by the Controller Backup plugin", "trigger_source": None})
-        made = self.get(self.OWN, body=ask, timeout=180, tries=1)     # not twice: it makes a file
-        file = os.path.basename(str(made.get("backup_file_path") or "")) if isinstance(made, dict) else ""
-        if not made or not made.get("success") or not re.match(r"^[A-Za-z0-9_.-]+\.json$", file):
-            raise Problem("FPP could not make its backup")
-        path = self.OWN + "/JsonBackups/" + file
-        try:
-            raw = request(self.host, self.root + path, timeout=120)
-            config = parse(raw)
-            if not isinstance(config, dict) or "fpp_backup_version" not in config:
-                raise Problem("FPP did not hand over its backup")
-        finally:
+        """Whichever of FILES this FPP has; {} if none were ever saved on it."""
+        config = {}
+        for key, path in self.FILES:
             try:
-                request(self.host, self.root + path, method="DELETE", timeout=30, tries=1)
-            except Problem:
-                pass        # FPP clears out old backups by itself
-        return config, raw, []
-
-    @staticmethod
-    def settled(config):
-        return {k: v for k, v in config.items()
-                if k not in ("backup_comment", "backup_taken", "backup_trigger_source")}
+                reply = request(self.host, self.root + path)
+            except Problem as e:
+                if e.code == 404:
+                    continue
+                raise
+            if not reply.strip():
+                continue
+            part = parse(reply)
+            if not isinstance(part, dict):
+                raise Problem("unexpected reply for %s" % key)
+            if re.match("invalid|error", str(part.get("status") or ""), re.I):
+                continue        # a file this board does not use
+            config[key] = part
+        return config, []
 
 
 KINDS = {"falcon": Falcon, "genius": Genius, "fpp": Fpp}
@@ -322,11 +322,10 @@ def read_json(path, default):
     return data if isinstance(data, type(default)) else default
 
 
-def save(folder, name, ip, config, raw, settled):
+def save(folder, name, ip, config, settled):
     """Returns (file name, was it a new one). An unchanged configuration only
     refreshes the newest file."""
-    if raw is None:
-        raw = json.dumps(config, indent=1, ensure_ascii=False).encode("utf-8")
+    raw = json.dumps(config, indent=1, ensure_ascii=False).encode("utf-8")
     files = sorted((f for f in os.listdir(folder) if f.endswith(".json")),
                    key=lambda f: f[-20:]) if os.path.isdir(folder) else []
     if files and settled(read_json(os.path.join(folder, files[-1]), {})) == settled(config):
@@ -577,9 +576,12 @@ class Run:
                 if info["id"] != cid:
                     raise Problem("a different device is at this address now; search again")
                 self.remember(c["kind"], info, c["ip"], c["via"], None, c["local"])
-            config, raw, skipped = d.read(info)
-            file, new = save(os.path.join(self.dir, "backups", cid), c["name"], c["ip"], config, raw, d.settled)
-            text = "Saved" if new else "No change since the last backup"
+            config, skipped = d.read(info)
+            if config:
+                file, new = save(os.path.join(self.dir, "backups", cid), c["name"], c["ip"], config, d.settled)
+                text = "Saved" if new else "No change since the last backup"
+            else:
+                text = "Nothing to back up: it has no inputs or outputs set up"
             if skipped:
                 text += ", without " + ", ".join(skipped)
             c.update(online=True, checked=time.time(), result="warn" if skipped else "ok", message=text)

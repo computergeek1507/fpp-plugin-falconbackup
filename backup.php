@@ -5,7 +5,7 @@
 
 <div id="falconbackup" class="container-fluid">
   <h2>Controller Backup</h2>
-  <p class="text-muted">Backs up the configuration of Falcon V4/V5 and Genius controllers and FPP systems, including those behind another FPP. Nothing is reconfigured.</p>
+  <p class="text-muted">Backs up the configuration of Falcon V4/V5 and Genius controllers, and the channel inputs and outputs of FPP systems, including those behind another FPP. It only reads from them.</p>
 
   <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
     <button id="falconbackupAll" class="buttons btn-success">Back up all</button>

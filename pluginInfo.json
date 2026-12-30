@@ -2,7 +2,7 @@
 	"repoName": "fpp-plugin-falconbackup",
 	"name": "Controller Backup",
 	"author": "Scott Hanson (computergeek1507)",
-	"description": "Finds the Falcon V4/V5 and Genius controllers and FPP systems on your network, including controllers behind another FPP, and saves a dated copy of each one's configuration on this player whenever it changes. It does not restore; FPP backups can be restored from FPP's own Backup page.",
+	"description": "Finds the Falcon V4/V5 and Genius controllers and FPP systems on your network, including controllers behind another FPP, and saves a dated copy of each one's configuration on this player whenever it changes. For an FPP that is its channel inputs and outputs. It only reads; it does not restore.",
 	"homeURL": "https://github.com/computergeek1507/fpp-plugin-falconbackup",
 	"srcURL": "https://github.com/computergeek1507/fpp-plugin-falconbackup.git",
 	"bugURL": "https://github.com/computergeek1507/fpp-plugin-falconbackup/issues",
@@ -10,7 +10,7 @@
 	"releaseNotesStyle": "gitHistory",
 	"allowUpdates": 1,
 	"privacy": {
-		"summary": "Copies the configuration of the Falcon and Genius controllers and FPP systems on your own network to this player. Nothing goes to the internet.",
+		"summary": "Copies the configuration of the Falcon and Genius controllers, and the inputs and outputs of the FPP systems, on your own network to this player. Nothing goes to the internet.",
 		"sends": [
 			{
 				"to": "your Falcon and Genius controllers, the devices on your FPP systems' Proxies pages, and addresses you add",
@@ -20,14 +20,14 @@
 			},
 			{
 				"to": "your other FPP systems",
-				"what": "web requests for their lists of proxies and known systems, and for a full FPP backup",
+				"what": "web requests for their lists of proxies and known systems, and for their channel inputs and outputs",
 				"why": "to find the controllers behind them and back up the FPP itself",
 				"alwaysOn": false
 			}
 		],
 		"collects": [
 			{
-				"what": "controller configurations (names, network settings, ports, any WiFi details they report) and full FPP backups (all settings, playlists, schedule and scripts, and on FPP 10 the passwords too)",
+				"what": "controller configurations (names, network settings, ports, any WiFi details they report) and the channel inputs and outputs of FPP systems",
 				"about": "household",
 				"keptDays": null,
 				"canDelete": true,
@@ -38,7 +38,7 @@
 		"remoteAccess": "none",
 		"systemChanges": [],
 		"closedCode": false,
-		"other": "Anyone who can reach this FPP's web pages can download or delete the backups. Backups can hold passwords: FPP 10 puts its WiFi and other passwords in its backups in plain text, and controllers may report their WiFi password. To back up an FPP, that system is asked to make a backup file, which is copied and then deleted from it. Uninstalling the plugin leaves the backups in place."
+		"other": "Anyone who can reach this FPP's web pages can download or delete the backups. A backup may hold a controller's WiFi name and password. Uninstalling the plugin leaves the backups in place."
 	},
 	"versions": [
 		{

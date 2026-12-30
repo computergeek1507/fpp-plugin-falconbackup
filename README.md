@@ -4,9 +4,9 @@
 
 - Falcon V4 and V5 controllers
 - Genius controllers (Experience Lights)
-- FPP systems, this one included
+- FPP systems, this one included: channel inputs and outputs only
 
-It also reaches controllers behind another FPP. A follow-on from [ControllerBackup](https://github.com/computergeek1507/ControllerBackup). It does not restore. Python 3 standard library: nothing to pip install, nothing to compile.
+It also reaches controllers behind another FPP. A follow-on from [ControllerBackup](https://github.com/computergeek1507/ControllerBackup). It only reads, and does not restore. Python 3 standard library: nothing to pip install, nothing to compile.
 
 ## Web page
 
@@ -34,13 +34,15 @@ In `media/plugindata/fpp-plugin-falconbackup/backups/`, one folder per device.
 |---|---|
 | Falcon V4/V5 | `C` status and settings, `I` inputs, `S` string ports, and the replies to the `SC` and `IP` queries as `SC` and `P`. Same keys as ControllerBackup |
 | Genius | `/api/config`, as ControllerBackup saves it |
-| FPP | FPP's own full backup. Restore it from FPP's **Backup** page |
+| FPP | Whichever of these it has, in one file: `ci-universes` (inputs), `co-bbbStrings` or `co-pixelStrings` (pixel strings), `co-other` (other outputs) |
 
 If a Falcon refuses `SC` or `IP`, the rest is still saved and the backup is marked *Partial*. If anything else fails, nothing is saved.
 
-To back up an FPP, the plugin asks it to make a backup, copies the file and deletes that file from it. As with any backup FPP makes, FPP may clear out its own old ones at the same time, and copies to USB if that is set up; the USB copy stays.
+E1.31/DDP/ArtNet outputs, LED panels and PWM are not saved for an FPP, the same as ControllerBackup. For a full backup of an FPP, use its own **Backup** page.
 
-**The backups can hold passwords.** FPP 10 puts its passwords in its backups in plain text. FPP 9 leaves them blank, so they have to be typed in again after a restore. A Falcon may report its WiFi password. Anyone who can open this FPP's web pages can download the backups.
+**Download latest (zip)** names the files as ControllerBackup does, with `_inputs`, `_out_pixels` and `_out_serials` as separate files for an FPP.
+
+A Falcon may report its WiFi password, and it is then in the backup. Anyone who can open this FPP's web pages can download the backups.
 
 Uninstalling the plugin leaves the backups in place.
 

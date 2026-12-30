@@ -220,11 +220,24 @@ function falconbackupApiLatestZip() {
         $folder = falconbackupFolder((string)$id);
         $files = $folder == '' ? array() : falconbackupFiles($folder);
         if (!$files) continue;
-        // Name_IP.json, as the ControllerBackup app names them.
+        // Named as the ControllerBackup app names them: Name_IP.json, and for an
+        // FPP one file each for its inputs, pixel strings and other outputs.
         $name = substr($files[0]['file'], 0, -21);
         if (isset($used[$name])) $name .= '_' . $id;    // same name and address behind two FPPs
         $used[$name] = true;
-        $zip->addFile($folder . '/' . $files[0]['file'], $name . '.json');
+        $path = $folder . '/' . $files[0]['file'];
+        if (!isset($c['kind']) || $c['kind'] != 'fpp') {
+            $zip->addFile($path, $name . '.json');
+            continue;
+        }
+        $parts = json_decode(file_get_contents($path));     // objects, so {} stays {}
+        $names = array('ci-universes' => '_inputs', 'co-other' => '_out_serials', 'co-bbbStrings' => '_out_pixels',
+            'co-pixelStrings' => isset($parts->{'co-bbbStrings'}) ? '_out_pixels_pi' : '_out_pixels');
+        foreach ($names as $key => $suffix) {
+            if (isset($parts->$key)) {
+                $zip->addFromString($name . $suffix . '.json', json_encode($parts->$key, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
+            }
+        }
     }
     if (!$used) {
         @unlink($tmp);
