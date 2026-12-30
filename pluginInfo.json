@@ -1,0 +1,59 @@
+{
+	"repoName": "fpp-plugin-falconbackup",
+	"name": "Falcon Backup",
+	"author": "Scott Hanson (computergeek1507)",
+	"description": "Finds the Falcon V4 and V5 controllers on your network and behind your other FPP systems, and saves a dated copy of each one's configuration on this player whenever it changes. Only reads from the controllers; it does not restore.",
+	"homeURL": "https://github.com/computergeek1507/fpp-plugin-falconbackup",
+	"srcURL": "https://github.com/computergeek1507/fpp-plugin-falconbackup.git",
+	"bugURL": "https://github.com/computergeek1507/fpp-plugin-falconbackup/issues",
+	"iconURL": "https://raw.githubusercontent.com/computergeek1507/fpp-plugin-falconbackup/main/icon.png",
+	"releaseNotesStyle": "gitHistory",
+	"allowUpdates": 1,
+	"privacy": {
+		"summary": "Reads the configuration of the Falcon controllers on your own network and keeps the copies on this player. Nothing goes to the internet.",
+		"sends": [
+			{
+				"to": "your Falcon controllers, the devices on your FPP systems' Proxies pages, and addresses you add",
+				"what": "web requests asking what the device is and, for a Falcon V4 or V5, for its configuration",
+				"why": "to find the controllers and back them up",
+				"alwaysOn": false
+			},
+			{
+				"to": "your other FPP systems",
+				"what": "web requests for their list of proxies and known systems",
+				"why": "to find the controllers behind them",
+				"alwaysOn": false
+			}
+		],
+		"collects": [
+			{
+				"what": "Falcon controller configurations: names, network settings, ports, and any WiFi details the controller reports",
+				"about": "household",
+				"keptDays": null,
+				"canDelete": true,
+				"where": "plugindata/fpp-plugin-falconbackup/"
+			}
+		],
+		"sensors": [],
+		"remoteAccess": "none",
+		"systemChanges": [],
+		"closedCode": false,
+		"other": "Anyone who can reach this FPP's web pages can download or delete the backups. A backup may hold the controller's WiFi name and password. Uninstalling the plugin leaves the backups in place."
+	},
+	"versions": [
+		{
+			"minFPPVersion": "9.0",
+			"maxFPPVersion": "9.99",
+			"branch": "main",
+			"sha": "",
+			"allowUpdates": 1
+		},
+		{
+			"minFPPVersion": "10.0",
+			"maxFPPVersion": "10.99",
+			"branch": "main",
+			"sha": "",
+			"allowUpdates": 1
+		}
+	]
+}
