@@ -4,8 +4,8 @@
 </style>
 
 <div id="falconbackup" class="container-fluid">
-  <h2>Falcon Backup</h2>
-  <p class="text-muted">Backs up the configuration of Falcon V4 and V5 controllers, including those behind other FPP systems. Nothing on the controllers is changed.</p>
+  <h2>Controller Backup</h2>
+  <p class="text-muted">Backs up the configuration of Falcon V4/V5 and Genius controllers and FPP systems, including those behind another FPP. Nothing is reconfigured.</p>
 
   <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
     <button id="falconbackupAll" class="buttons btn-success">Back up all</button>
@@ -19,7 +19,7 @@
   <div id="falconbackupOut"></div>
 
   <h3>Add by address</h3>
-  <p class="text-muted small mb-2">Only needed if a controller isn't found. For one behind another FPP, it must be on that FPP's Proxies page.</p>
+  <p class="text-muted small mb-2">Only needed if a controller isn't found. If it is behind another FPP, it must be on that FPP's Proxies page.</p>
   <form id="falconbackupAdd" class="d-flex flex-wrap gap-2 align-items-center">
     <input id="falconbackupIp" class="form-control w-auto" placeholder="Controller address" aria-label="Controller address" required>
     <input id="falconbackupVia" class="form-control w-auto" placeholder="Behind FPP (optional)" aria-label="Address of the FPP it is behind" list="falconbackupFpps">
@@ -32,6 +32,7 @@
 (function () {
   var API = 'api/plugin/fpp-plugin-falconbackup/';
   var LOOK = { ok: ['text-bg-success', 'OK'], warn: ['text-bg-warning', 'Partial'], error: ['text-bg-danger', 'Problem'] };
+  var KIND = { falcon: 'Falcon', genius: 'Genius', fpp: 'FPP' };
   var timer = null, open = {};
 
   function byId(id) { return document.getElementById(id); }
@@ -48,10 +49,10 @@
 
   function row(c, busy) {
     var look = LOOK[c.result] || ['text-bg-secondary', 'Not backed up'];
-    var url = c.via ? 'http://' + c.via + '/proxy/' + c.ip + '/' : 'http://' + c.ip + '/';
+    var url = c.local ? 'index.php' : c.via ? 'http://' + c.via + '/proxy/' + c.ip + '/' : 'http://' + c.ip + '/';
     var n = c.backups.length, off = busy ? ' disabled' : '';
     var html = '<tr><td class="falconbackup-wrap"><a href="' + esc(url) + '" target="_blank">' + esc(c.name) + '</a>' +
-      '<div class="small text-muted">' + esc(c.ip) + (c.via ? ' behind ' + esc(c.via_name) : '') + '<br>' + esc(c.firmware) + '</div></td>' +
+      '<div class="small text-muted">' + (KIND[c.kind || 'falcon']) + ' \u00b7 ' + (c.local ? 'This FPP' : esc(c.ip)) + (c.via ? ' behind ' + esc(c.via_name) : '') + '<br>' + esc(c.firmware) + '</div></td>' +
       '<td class="falconbackup-wrap"><span class="badge ' + look[0] + '">' + look[1] + '</span>' +
       '<div class="small text-muted">' + esc(c.message) + (c.checked ? '<br>Last read ' + new Date(c.checked * 1000).toLocaleString() : '') + '</div></td>' +
       '<td><div class="d-flex flex-wrap gap-1">' + button('backup', c, 'Back up', off) +
@@ -60,7 +61,7 @@
       html += '<tr><td colspan="3"><ul class="list-unstyled mb-0">' + c.backups.map(function (b) {
         return '<li class="d-flex flex-wrap gap-2 align-items-center mb-1"><a href="' + API + 'download?id=' + encodeURIComponent(c.id) +
           '&amp;file=' + encodeURIComponent(b.file) + '">' + esc(stamp(b.stamp)) + '</a><span class="small text-muted">' +
-          Math.max(1, Math.round(b.size / 1024)) + ' KB</span>' + button('delete', c, 'Delete', ' data-file="' + esc(b.file) + '"' + off) + '</li>';
+          (b.size < 1048576 ? Math.max(1, Math.round(b.size / 1024)) + ' KB' : (b.size / 1048576).toFixed(1) + ' MB') + '</span>' + button('delete', c, 'Delete', ' data-file="' + esc(b.file) + '"' + off) + '</li>';
       }).join('') + '</ul></td></tr>';
     }
     return html;
@@ -70,9 +71,9 @@
     if (st.state === 'running') return st.step + '\u2026 ' + (st.total ? st.done + ' of ' + st.total : '');
     if (st.state === 'failed') return 'The last run failed. ' + st.message;
     var n = st.controllers.length;
-    if (!n) return st.state === 'idle' ? 'Press Back up all to find and back up your controllers.' : 'No Falcon V4 or V5 controllers found.';
+    if (!n) return st.state === 'idle' ? 'Press Back up all to find and back up your controllers.' : 'Nothing found.';
     var bad = st.controllers.filter(function (c) { return c.result === 'error'; }).length;
-    return n + (n === 1 ? ' controller' : ' controllers') + (bad ? ', ' + bad + ' with a problem' : '');
+    return n + (n === 1 ? ' device' : ' devices') + (bad ? ', ' + bad + ' with a problem' : '');
   }
 
   var last = null;

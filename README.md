@@ -1,42 +1,48 @@
 # fpp-plugin-falconbackup
 
-Backs up the configuration of Falcon V4 and V5 controllers from FPP 9.x and 10.x, including controllers behind other FPP systems. A follow-on from [ControllerBackup](https://github.com/computergeek1507/ControllerBackup).
+**Controller Backup** for FPP 9.x and 10.x. Backs up the configuration of:
 
-It only reads from the controllers, and it does not restore. Python 3 standard library: nothing to pip install, nothing to compile.
+- Falcon V4 and V5 controllers
+- Genius controllers (Experience Lights)
+- FPP systems, this one included
+
+It also reaches controllers behind another FPP. A follow-on from [ControllerBackup](https://github.com/computergeek1507/ControllerBackup). It does not restore. Python 3 standard library: nothing to pip install, nothing to compile.
 
 ## Web page
 
-**Status/Control → Falcon Backup → Back up all.** It finds the controllers and saves each one. A new dated file is only added when the configuration has changed; otherwise the newest file is refreshed.
+**Status/Control → Controller Backup → Back up all.** It finds everything and saves each one. A new dated file is only added when the configuration has changed; otherwise the newest file is refreshed.
 
 ## Where it looks
 
-- Falcons that FPP has discovered, and devices on this FPP's **Proxies** page.
-- The same two lists on every other FPP system in MultiSync.
-- Controllers found before, including any found with **Add by address**.
+- Controllers and FPP systems this FPP has discovered, and devices on its **Proxies** page.
+- The controllers those FPP systems have discovered, and the devices on their Proxies pages.
+- Anything found before, including with **Add by address**.
 
 ## Controllers behind another FPP
 
-If this player can't reach a controller itself, it is read through the other FPP's proxy, `http://<fpp>/proxy/<controller>/api`. **The controller has to be on that FPP's Proxies page.** If that FPP knows about a Falcon that isn't, the plugin says so and links to the page. It never changes the other FPP.
+If this player can't reach a controller itself, it is read through the other FPP's proxy, `http://<fpp>/proxy/<controller>/`. **The controller has to be on that FPP's Proxies page.** If that FPP knows about a controller that isn't, the plugin says so and gives the address of the page. It never changes the proxy list.
 
-If the other FPP has a UI password, its lists can't be read. Add the controller by address, with that FPP's address in *Behind FPP*.
+If the other FPP has a UI password, it can't be backed up and its lists can't be read. Add the controllers behind it by address, with that FPP's address in *Behind FPP*.
 
-A controller is recognised by its MAC address, so it is only listed once even if it can be reached several ways, and two controllers with the same IP behind different FPPs are kept apart.
+Devices are recognised by their own ID or MAC address, so each is listed once even if it can be reached several ways, and two controllers with the same IP behind different FPPs are kept apart.
 
 ## The files
 
-In `media/plugindata/fpp-plugin-falconbackup/backups/`, as JSON with the same keys as ControllerBackup:
+In `media/plugindata/fpp-plugin-falconbackup/backups/`, one folder per device.
 
-| Key | API query | |
-|---|---|---|
-| `C` | `ST` | status and settings |
-| `I` | `IN` | inputs |
-| `S` | `SP` | string ports |
-| `SC` | `SC` | |
-| `P` | `IP` | |
+| Device | What is saved |
+|---|---|
+| Falcon V4/V5 | `C` status and settings, `I` inputs, `S` string ports, and the replies to the `SC` and `IP` queries as `SC` and `P`. Same keys as ControllerBackup |
+| Genius | `/api/config`, as ControllerBackup saves it |
+| FPP | FPP's own full backup. Restore it from FPP's **Backup** page |
 
-If a controller refuses `SC` or `IP`, the rest is still saved and the backup is marked *Partial*. If `ST`, `IN` or `SP` fails, nothing is saved.
+If a Falcon refuses `SC` or `IP`, the rest is still saved and the backup is marked *Partial*. If anything else fails, nothing is saved.
 
-A backup may hold the controller's WiFi name and password. Uninstalling the plugin leaves the backups in place.
+To back up an FPP, the plugin asks it to make a backup, copies the file and deletes that file from it. As with any backup FPP makes, FPP may clear out its own old ones at the same time, and copies to USB if that is set up; the USB copy stays.
+
+**The backups can hold passwords.** FPP 10 puts its passwords in its backups in plain text. FPP 9 leaves them blank, so they have to be typed in again after a restore. A Falcon may report its WiFi password. Anyone who can open this FPP's web pages can download the backups.
+
+Uninstalling the plugin leaves the backups in place.
 
 ## Command line
 
@@ -54,10 +60,10 @@ Under `/api/plugin/fpp-plugin-falconbackup/`:
 
 | Method | Endpoint | |
 |---|---|---|
-| GET | `status` | progress, controllers and backups |
+| GET | `status` | progress, devices and backups |
 | POST | `run` | `{"action":"backup"}`, `{"action":"backup","id":"..."}` or `{"action":"find"}` |
 | POST | `add` | `{"ip":"10.0.0.5","via":"192.168.1.20"}` |
 | POST | `remove` | `{"id":"..."}` also deletes its backups |
 | POST | `delete` | `{"id":"...","file":"..."}` |
 | GET | `download` | `?id=...&file=...` |
-| GET | `latest.zip` | newest backup of every controller |
+| GET | `latest.zip` | newest backup of every device |

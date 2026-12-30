@@ -6,7 +6,7 @@
 
 $menuEntries = Array(
 	Array(
-		'text' => 'Falcon Backup',
+		'text' => 'Controller Backup',
 		'type' => 'status',
 		'page' => 'backup.php',
 		'wrap' => 1

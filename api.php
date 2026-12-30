@@ -7,7 +7,7 @@
 //   POST remove      {"id":".."}             forget a controller and delete its backups
 //   POST delete      {"id":"..","file":".."} delete one backup
 //   GET  download    ?id=..&file=..
-//   GET  latest.zip  newest backup of every controller
+//   GET  latest.zip  newest backup of every controller and FPP
 //
 // Every function here is prefixed falconbackup so it can't clash with FPP's own.
 
