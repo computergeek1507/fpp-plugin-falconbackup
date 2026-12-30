@@ -253,12 +253,14 @@ class Genius(Device):
 
 class Fpp(Device):
     label = "FPP"
-    # The files the ControllerBackup app saves: inputs, pixel strings (one or the
-    # other, depending on the board) and the other outputs.
+    # The files the ControllerBackup app saves (inputs, pixel strings, the other
+    # outputs), and LED panels. co-bbbStrings is every BeagleBone and PocketBeagle
+    # cape, the BBShiftString ones included; other boards use co-pixelStrings.
     FILES = (("ci-universes", "/api/configfile/ci-universes.json"),
              ("co-bbbStrings", "/api/channel/output/co-bbbStrings"),
              ("co-pixelStrings", "/api/channel/output/co-pixelStrings"),
-             ("co-other", "/api/channel/output/co-other"))
+             ("co-other", "/api/channel/output/co-other"),
+             ("channeloutputs", "/api/configfile/channeloutputs.json"))
 
     def identify(self):
         i = self.get("/api/system/info?simple=1", tries=1, timeout=8)

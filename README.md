@@ -34,13 +34,13 @@ In `media/plugindata/fpp-plugin-falconbackup/backups/`, one folder per device.
 |---|---|
 | Falcon V4/V5 | `C` status and settings, `I` inputs, `S` string ports, and the replies to the `SC` and `IP` queries as `SC` and `P`. Same keys as ControllerBackup |
 | Genius | `/api/config`, as ControllerBackup saves it |
-| FPP | Whichever of these it has, in one file: `ci-universes` (inputs), `co-bbbStrings` or `co-pixelStrings` (pixel strings), `co-other` (other outputs) |
+| FPP | Whichever of these it has, in one file: `ci-universes` (inputs), `co-bbbStrings` or `co-pixelStrings` (pixel strings), `co-other` (other outputs), `channeloutputs` (LED panels) |
 
 If a Falcon refuses `SC` or `IP`, the rest is still saved and the backup is marked *Partial*. If anything else fails, nothing is saved.
 
-E1.31/DDP/ArtNet outputs, LED panels and PWM are not saved for an FPP, the same as ControllerBackup. For a full backup of an FPP, use its own **Backup** page.
+Shift register capes (`BBShiftString`) keep their strings in `co-bbbStrings`, so they are included. E1.31/DDP/ArtNet and PWM outputs are not saved, the same as ControllerBackup. For a full backup of an FPP, use its own **Backup** page.
 
-**Download latest (zip)** names the files as ControllerBackup does, with `_inputs`, `_out_pixels` and `_out_serials` as separate files for an FPP.
+**Download latest (zip)** names the files as ControllerBackup does, with `_inputs`, `_out_pixels`, `_out_serials` and `_out_panels` as separate files for an FPP.
 
 A Falcon may report its WiFi password, and it is then in the backup. Anyone who can open this FPP's web pages can download the backups.
 

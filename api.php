@@ -221,7 +221,7 @@ function falconbackupApiLatestZip() {
         $files = $folder == '' ? array() : falconbackupFiles($folder);
         if (!$files) continue;
         // Named as the ControllerBackup app names them: Name_IP.json, and for an
-        // FPP one file each for its inputs, pixel strings and other outputs.
+        // FPP one file each for its inputs, pixel strings, other outputs and panels.
         $name = substr($files[0]['file'], 0, -21);
         if (isset($used[$name])) $name .= '_' . $id;    // same name and address behind two FPPs
         $used[$name] = true;
@@ -231,7 +231,8 @@ function falconbackupApiLatestZip() {
             continue;
         }
         $parts = json_decode(file_get_contents($path));     // objects, so {} stays {}
-        $names = array('ci-universes' => '_inputs', 'co-other' => '_out_serials', 'co-bbbStrings' => '_out_pixels',
+        $names = array('ci-universes' => '_inputs', 'co-other' => '_out_serials', 'channeloutputs' => '_out_panels',
+            'co-bbbStrings' => '_out_pixels',
             'co-pixelStrings' => isset($parts->{'co-bbbStrings'}) ? '_out_pixels_pi' : '_out_pixels');
         foreach ($names as $key => $suffix) {
             if (isset($parts->$key)) {
